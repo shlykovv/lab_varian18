@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual Environment
+.venv/
+venv/
+ENV/
+env/
+
+# Environment Variables
+.env
+
+# IDE
+.idea/
+.vscode/
+
+# Static Generated Files
+app/static/uploads/*
+app/static/plots/*
+app/static/results/*
+
+# Distribution / Packaging
+*.egg-info/
+dist/
+build/
+
+# Archives
+*.zip

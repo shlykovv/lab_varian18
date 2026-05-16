@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Лабораторная работа №1 — Вариант 18</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<header class="header">
+    <div class="container header__inner">
+        <div>
+            <p class="header__label">Разработка веб-сервисов</p>
+            <h1 class="header__title">Лабораторная работа №1</h1>
+            <p class="header__subtitle">
+                Вариант 18 — обработка изображения периодической функцией sin/cos
+            </p>
+        </div>
+
+        <div class="variant-badge">
+            <span>Вариант</span>
+            <strong>18</strong>
+        </div>
+    </div>
+</header>
+
+<main class="container main">
+    <section class="card intro-card">
+        <div>
+            <h2>Описание задачи</h2>
+            <p>
+                Приложение загружает исходное изображение и формирует новое изображение
+                путём умножения пикселей на нормированную периодическую функцию.
+            </p>
+            <p>
+                Пользователь выбирает функцию <strong>sin</strong> или <strong>cos</strong>,
+                направление изменения и период. После обработки строятся RGB-гистограммы
+                исходного и нового изображения.
+            </p>
+        </div>
+
+        <div class="formula-box">
+            <span>Формула нормировки</span>
+            <code>factor = (f(x) + 1) / 2</code>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">Шаг 1</p>
+                <h2>Загрузка и параметры обработки</h2>
+            </div>
+        </div>
+
+        {% if error %}
+            <div class="alert alert--error">
+                {{ error }}
+            </div>
+        {% endif %}
+
+        <form class="form" method="POST" enctype="multipart/form-data">
+            <div class="form-grid">
+                <div class="form-group form-group--wide">
+                    <label for="image">Исходное изображение</label>
+                    <input
+                        type="file"
+                        id="image"
+                        name="image"
+                        accept="image/png, image/jpeg, image/webp"
+                        required
+                    >
+                    <small>Поддерживаются форматы: PNG, JPG, JPEG, WEBP.</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="function_name">Периодическая функция</label>
+                    <select id="function_name" name="function_name" required>
+                        <option value="sin">sin</option>
+                        <option value="cos">cos</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="direction">Направление изменения</label>
+                    <select id="direction" name="direction" required>
+                        <option value="horizontal">По горизонтали — X</option>
+                        <option value="vertical">По вертикали — Y</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="period">Период</label>
+                    <input
+                        type="number"
+                        id="period"
+                        name="period"
+                        min="1"
+                        step="1"
+                        value="50"
+                        required
+                    >
+                    <small>Чем меньше период, тем чаще меняется яркость.</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="captcha">Проверка: {{ captcha_question }}</label>
+                    <input
+                        type="number"
+                        id="captcha"
+                        name="captcha"
+                        placeholder="Введите ответ"
+                        required
+                    >
+                    <small>Простая защита от автоматической отправки формы.</small>
+                </div>
+            </div>
+
+            <button class="button" type="submit">
+                Обработать изображение
+            </button>
+        </form>
+    </section>
+
+    {% if source_image and result_image %}
+        <section class="card">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">Шаг 2</p>
+                    <h2>Результат обработки изображения</h2>
+                </div>
+            </div>
+
+            <div class="result-grid">
+                <article class="result-card">
+                    <div class="result-card__header">
+                        <h3>Исходное изображение</h3>
+                        <span>Original</span>
+                    </div>
+
+                    <div class="image-frame">
+                        <img
+                            src="{{ url_for('static', filename=source_image) }}"
+                            alt="Исходное изображение"
+                        >
+                    </div>
+                </article>
+
+                <article class="result-card">
+                    <div class="result-card__header">
+                        <h3>Обработанное изображение</h3>
+                        <span>Processed</span>
+                    </div>
+
+                    <div class="image-frame">
+                        <img
+                            src="{{ url_for('static', filename=result_image) }}"
+                            alt="Обработанное изображение"
+                        >
+                    </div>
+                </article>
+            </div>
+        </section>
+    {% endif %}
+
+    {% if source_plot and result_plot %}
+        <section class="card">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">Шаг 3</p>
+                    <h2>Графики распределения цветов</h2>
+                </div>
+            </div>
+
+            <div class="result-grid">
+                <article class="result-card">
+                    <div class="result-card__header">
+                        <h3>RGB исходного изображения</h3>
+                        <span>Histogram</span>
+                    </div>
+
+                    <div class="image-frame image-frame--plot">
+                        <img
+                            src="{{ url_for('static', filename=source_plot) }}"
+                            alt="График распределения цветов исходного изображения"
+                        >
+                    </div>
+                </article>
+
+                <article class="result-card">
+                    <div class="result-card__header">
+                        <h3>RGB нового изображения</h3>
+                        <span>Histogram</span>
+                    </div>
+
+                    <div class="image-frame image-frame--plot">
+                        <img
+                            src="{{ url_for('static', filename=result_plot) }}"
+                            alt="График распределения цветов обработанного изображения"
+                        >
+                    </div>
+                </article>
+            </div>
+        </section>
+    {% endif %}
+</main>
+
+<footer class="footer">
+    <div class="container">
+        <p>Flask · NumPy · Pillow · Matplotlib</p>
+    </div>
+</footer>
+
+</body>
+</html>
