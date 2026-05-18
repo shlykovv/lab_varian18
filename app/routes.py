@@ -32,6 +32,8 @@ def index():
     direction = request.form.get("direction")
     period_raw = request.form.get("period")
     captcha_raw = request.form.get("captcha")
+    user_text = request.form.get("user_text")
+    user_date = request.form.get("user_date")
 
     error = validate_form(
         file=file,
@@ -58,6 +60,8 @@ def index():
             function_name=function_name,
             direction=direction,
             period=period,
+            user_text=user_text,
+            user_date=user_date,
         )
 
         source_plot = create_color_distribution_plot(

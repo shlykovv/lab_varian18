@@ -1,9 +1,10 @@
 import os
 import uuid
 from math import pi
+from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 
 def build_periodic_factor(
@@ -42,6 +43,77 @@ def build_periodic_factor(
     return factor
 
 
+def get_project_font(size: int = 32) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    base_dir = Path(__file__).parent.parent
+    font_path = base_dir / "static" / "fonts" / "NotoSans-Regular.ttf"
+
+    try:
+        return ImageFont.truetype(str(font_path), size=size)
+    except OSError:
+        return ImageFont.load_default()
+
+
+def add_text_to_image(
+    image: Image.Image,
+    user_text: str | None,
+    user_date: str | None,
+) -> Image.Image:
+    lines = []
+
+    if user_text:
+        lines.append(user_text.strip())
+
+    if user_date:
+        lines.append(user_date.strip())
+
+    if not lines:
+        return image
+
+    draw = ImageDraw.Draw(image)
+
+    font_size = max(20, image.width // 32)
+    font = get_project_font(size=font_size)
+
+    text = "\n".join(lines)
+
+    padding = 16
+    margin = 24
+    spacing = 8
+
+    bbox = draw.multiline_textbbox(
+        (0, 0),
+        text,
+        font=font,
+        spacing=spacing,
+    )
+
+    text_width = bbox[2] - bbox[0]
+    text_height = bbox[3] - bbox[1]
+
+    x = margin
+    y = image.height - text_height - margin - padding * 2
+
+    draw.rectangle(
+        [
+            x - padding,
+            y - padding,
+            x + text_width + padding,
+            y + text_height + padding,
+        ],
+        fill=(0, 0, 0),
+    )
+
+    draw.multiline_text(
+        (x, y),
+        text,
+        fill=(255, 255, 255),
+        font=font,
+        spacing=spacing,
+    )
+
+    return image
+
+
 def process_image(
     source_filename: str,
     upload_folder: str,
@@ -49,6 +121,8 @@ def process_image(
     function_name: str,
     direction: str,
     period: float,
+    user_text: str | None = None,
+    user_date: str | None = None
 ) -> str:
     source_path = os.path.join(upload_folder, source_filename)
 
@@ -69,6 +143,12 @@ def process_image(
     result_array = np.clip(result_array * 255, 0, 255).astype(np.uint8)
 
     result_image = Image.fromarray(result_array)
+
+    result_image = add_text_to_image(
+        image=result_image,
+        user_text=user_text,
+        user_date=user_date
+    )
 
     result_filename = f"result_{uuid.uuid4().hex}.png"
     result_path = os.path.join(result_folder, result_filename)
